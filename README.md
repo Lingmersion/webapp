@@ -11,6 +11,9 @@ Tenant #1 is Lingmersion, but tenant behavior must stay data/config-driven.
   - Prisma schema for tenant-scoped core entities
   - Lingmersion seed placeholders in `prisma/seed.ts`
   - Credentials template in `.env.example`
+- Phase 3 webhook scaffold complete:
+  - Twilio voice webhook route at `POST /api/twilio/voice`
+  - TwiML hello-world style response for inbound-call validation
 
 ## Key architecture choices
 

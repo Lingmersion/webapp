@@ -27,3 +27,11 @@ export async function listTenantServices(tenantId: string) {
     orderBy: { displayName: "asc" }
   });
 }
+
+export async function safeResolveTenantByPhoneNumber(toPhoneNumber: string) {
+  try {
+    return await resolveTenantByPhoneNumber(toPhoneNumber);
+  } catch {
+    return null;
+  }
+}
