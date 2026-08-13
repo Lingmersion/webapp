@@ -1,0 +1,225 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CallStatus {
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum CallOutcome {
+  RESOLVED_BY_AI
+  ESCALATED_TO_HUMAN
+  MESSAGE_TAKEN
+  CALLBACK_SCHEDULED
+  UNRESOLVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ActionType {
+  FOLLOW_UP_CALL
+  SEND_EMAIL
+  SCHEDULE_CALLBACK
+  HANDLE_COMPLAINT
+  MANUAL_REVIEW
+}
+
+enum ActionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum EscalationMode {
+  DIRECT_TRANSFER
+  CHECK_HUMAN_FIRST
+  TAKE_MESSAGE
+  SCHEDULE_CALLBACK
+}
+
+enum TransferStatus {
+  ATTEMPTED
+  ACCEPTED
+  DECLINED
+  NO_ANSWER
+  FAILED
+}
+
+model Tenant {
+  id                String           @id @default(cuid())
+  slug              String           @unique
+  name              String
+  defaultLanguage   String           @default("fr")
+  fallbackLanguage  String           @default("en")
+  timezone          String           @default("Europe/Paris")
+  escalationMode    EscalationMode   @default(CHECK_HUMAN_FIRST)
+  escalationPhone   String?
+  notificationEmail String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  phoneNumbers   TenantPhoneNumber[]
+  services       TenantService[]
+  agentProfiles  AgentProfile[]
+  knowledgeItems KnowledgeItem[]
+  calls          Call[]
+  actions        Action[]
+  transferAttempts TransferAttempt[]
+}
+
+model TenantPhoneNumber {
+  id         String   @id @default(cuid())
+  tenantId   String
+  e164Number String   @unique
+  label      String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, active])
+}
+
+model TenantService {
+  id          String   @id @default(cuid())
+  tenantId    String
+  code        String
+  displayName String
+  description String?
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant        Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  detectedCalls Call[] @relation("DetectedService")
+
+  @@unique([tenantId, code])
+  @@index([tenantId, enabled])
+}
+
+model AgentProfile {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  key                 String
+  displayName         String
+  systemInstructions  String
+  allowedToolsJson    Json
+  escalationRulesJson Json?
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, active])
+}
+
+model KnowledgeItem {
+  id         String   @id @default(cuid())
+  tenantId   String
+  title      String
+  content    String
+  language   String
+  sourceType String
+  tags       String[]
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, title, language])
+  @@index([tenantId, language, active])
+}
+
+model Call {
+  id                String      @id @default(cuid())
+  tenantId          String
+  twilioCallSid     String      @unique
+  twilioAccountSid  String?
+  fromNumber        String
+  toNumber          String
+  callerName        String?
+  callerEmail       String?
+  callerCompany     String?
+  language          String?
+  status            CallStatus  @default(RINGING)
+  detectedServiceId String?
+  callerIntent      String?
+  outcome           CallOutcome?
+  priority          Priority?
+  resolvedByAI      Boolean?
+  realtimeSessionId String?
+  startedAt         DateTime?
+  endedAt           DateTime?
+  durationSec       Int?
+  transcript        String?
+  summary           String?
+  rawUsageJson      Json?
+  postCallJson      Json?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  detectedService  TenantService?  @relation("DetectedService", fields: [detectedServiceId], references: [id], onDelete: SetNull)
+  actions          Action[]
+  transferAttempts TransferAttempt[]
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, status])
+}
+
+model TransferAttempt {
+  id                 String         @id @default(cuid())
+  tenantId           String
+  callId             String
+  targetNumber       String
+  status             TransferStatus
+  twilioChildCallSid String?
+  note               String?
+  createdAt          DateTime       @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  call   Call   @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([callId, createdAt])
+}
+
+model Action {
+  id            String       @id @default(cuid())
+  tenantId      String
+  callId        String?
+  type          ActionType
+  status        ActionStatus @default(OPEN)
+  priority      Priority
+  title         String
+  description   String
+  assignee      String?
+  dueAt         DateTime?
+  requiresHuman Boolean      @default(true)
+  completedAt   DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  call   Call?  @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, priority])
+  @@index([callId])
+}
