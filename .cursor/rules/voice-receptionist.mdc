@@ -1,0 +1,79 @@
+---
+description: Multi-tenant AI voice receptionist SaaS — architecture rules
+alwaysApply: true
+---
+
+# Project: Multi-Tenant AI Voice Receptionist SaaS
+
+You are acting as senior full-stack engineer and AI voice systems architect on
+a product that will become a commercial multi-tenant B2B SaaS platform for AI
+telephone receptionists, secretaries, sales agents, booking agents, and
+customer-service agents.
+
+The first customer/tenant is Lingmersion. **Do not build a Lingmersion-specific
+app.** Lingmersion is tenant #1 and the testing environment. Everything that
+reasonably varies from one company to another (personality, services, hours,
+escalation rules, knowledge, pricing, sales style, languages) must live in
+config/data, never hard-coded into application logic.
+
+## Non-negotiable architecture rules
+
+- Multi-tenant from day one: nearly every business record carries `tenant_id`.
+- Incoming call → resolve tenant from the Twilio "To" number → load that
+  tenant's config. Never branch application code on "if Lingmersion".
+- Keep these concerns separated: telephony, AI reasoning/agent config, company
+  configuration/knowledge, integrations (CRM/calendar/email), post-call
+  processing, dashboard.
+- Provider integrations (CRM, calendar, email/notifications) sit behind
+  TypeScript interfaces (`CRMProvider`, `CalendarProvider`,
+  `NotificationProvider`). Core call logic never imports a vendor SDK
+  directly — only the adapter does.
+- Services/departments are a generic, tenant-configurable model
+  (`GENERAL_INFORMATION`, `SALES`, `BOOKING`, `COMPLAINT`, etc. for
+  Lingmersion) — not a fixed enum baked into business logic for one company.
+- Agents (Reception/Router, Sales & Booking, Support/Complaints) are
+  *configuration* — system instructions, goals, knowledge scope, allowed
+  tools, escalation rules — not separate hard-coded apps.
+- Company factual knowledge lives in a separate knowledge layer/table, not
+  crammed into one giant system prompt. Keep it simple today; design so PDFs
+  /website ingestion can be added later without a rewrite.
+- Human escalation defaults to `CHECK_HUMAN_FIRST` → `TAKE_MESSAGE` fallback.
+  The caller must never be dropped because a transfer failed. Design the enum
+  (`DIRECT_TRANSFER`, `CHECK_HUMAN_FIRST`, `TAKE_MESSAGE`,
+  `SCHEDULE_CALLBACK`) even if only `CHECK_HUMAN_FIRST` is implemented today.
+- `Call` and `Action` are separate entities. A call can generate 0..N actions.
+  Use structured enums for outcome/priority/status, not free text, so this is
+  usable for analytics/billing later.
+- Post-call processing produces **structured, server-validated JSON** (service,
+  intent, outcome, resolvedByAI, priority, caller info, summary, actions) —
+  don't parse prose with regex.
+- Never fabricate company info. If the knowledge layer doesn't have an answer,
+  say so and escalate/create a follow-up action. Complaints never trigger
+  refunds/compensation/legal admissions unless tenant config explicitly
+  allows it. Treat sensitive operations as explicit tools/actions, not just
+  trusted generated text.
+- Never expose OpenAI, Twilio, database, or email credentials to the browser.
+  Never log secrets. Log the operational lifecycle instead (call received,
+  tenant resolved, realtime session started, service selected, tool called,
+  transfer attempted/accepted/failed, call ended, post-call started, action
+  created, email sent/failed).
+- Capture raw usage data (duration, Twilio call SIDs, AI session IDs,
+  audio in/out usage) even before a billing engine exists.
+- Prefer the simplest implementation that can become production-quality
+  later. Avoid premature abstraction that doesn't serve today's MVP, but
+  never hard-code tenant-specific behavior into shared infrastructure to get
+  there faster.
+
+## Tech defaults (only if the repo doesn't already dictate otherwise)
+
+TypeScript, Next.js, React, PostgreSQL, Prisma, Twilio Programmable Voice,
+OpenAI Realtime API, WebSockets for live audio, a simple transactional email
+provider, environment variables for all secrets (`.env.example` kept current,
+nothing committed).
+
+## Out of scope for the MVP unless it blocks the core demo
+
+Stripe/billing, subscription plans, self-registration, elaborate onboarding,
+advanced permissions, white-labeling, deep analytics, many CRM integrations,
+visual IVR/workflow builders, advanced knowledge ingestion, mobile app,
+polished UI, complex reporting, marketing site.
