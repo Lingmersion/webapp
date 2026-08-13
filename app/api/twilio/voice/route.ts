@@ -2,34 +2,19 @@ import { NextResponse } from "next/server";
 
 import { logLifecycleEvent } from "@/modules/logging/lifecycle-logger";
 import { safeResolveTenantByPhoneNumber } from "@/modules/tenants/tenant-service";
+import {
+  buildProductionRealtimeTwiml,
+  buildTrialInboundTwiml,
+  toWebSocketUrl
+} from "@/modules/telephony/twiml-builder";
 
 export const runtime = "nodejs";
 
-function xmlEscape(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
-function buildPhase3Twiml({
-  greeting,
-  followUp,
-  language
-}: {
-  greeting: string;
-  followUp: string;
-  language: "fr-FR" | "en-US";
-}) {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Say voice="alice" language="${language}">${xmlEscape(greeting)}</Say>
-  <Pause length="1"/>
-  <Say voice="alice" language="${language}">${xmlEscape(followUp)}</Say>
-  <Hangup/>
-</Response>`;
+function isTrue(value: string | undefined, defaultValue: boolean) {
+  if (!value) {
+    return defaultValue;
+  }
+  return value.toLowerCase() === "true";
 }
 
 export async function POST(request: Request) {
@@ -61,22 +46,34 @@ export async function POST(request: Request) {
   }
 
   const language = tenant?.defaultLanguage === "fr" ? "fr-FR" : "en-US";
-  const businessName = tenant?.name ?? "our team";
-  const greeting =
-    language === "fr-FR"
-      ? `Bonjour, vous êtes bien chez ${businessName}.`
-      : `Hello, you have reached ${businessName}.`;
-  const followUp =
-    language === "fr-FR"
-      ? "Merci de votre appel. Notre réceptionniste IA sera activée à la prochaine phase."
-      : "Thank you for your call. Our AI receptionist will be activated in the next phase.";
+  const twilioTrialMode = isTrue(process.env.TWILIO_TRIAL_MODE, true);
 
-  const twiml = buildPhase3Twiml({ greeting, followUp, language });
+  const twiml = twilioTrialMode
+    ? buildTrialInboundTwiml({
+        greeting:
+          language === "fr-FR"
+            ? `Bonjour, vous êtes bien chez ${tenant?.name ?? "notre équipe"}.`
+            : `Hello, you have reached ${tenant?.name ?? "our team"}.`,
+        language,
+        gatherActionPath: "/api/twilio/voice/trial-router"
+      })
+    : buildProductionRealtimeTwiml({
+        language,
+        greeting:
+          language === "fr-FR"
+            ? "Un instant, je vous mets en relation avec notre réceptionniste IA."
+            : "One moment while I connect you to our AI receptionist.",
+        streamUrl: toWebSocketUrl(
+          process.env.TWILIO_WEBHOOK_BASE_URL ?? "http://localhost:3001",
+          "/api/media-stream"
+        )
+      });
 
   logLifecycleEvent("twiml_response_generated", {
     callSid,
     language,
-    tenantId: tenant?.id ?? null
+    tenantId: tenant?.id ?? null,
+    twilioTrialMode
   });
 
   return new NextResponse(twiml, {

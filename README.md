@@ -13,7 +13,8 @@ Tenant #1 is Lingmersion, but tenant behavior must stay data/config-driven.
   - Credentials template in `.env.example`
 - Phase 3 webhook scaffold complete:
   - Twilio voice webhook route at `POST /api/twilio/voice`
-  - TwiML hello-world style response for inbound-call validation
+  - Trial-safe TwiML flow via `POST /api/twilio/voice/trial-router`
+  - Production `<Connect><Stream>` path is implemented but gated by `TWILIO_TRIAL_MODE`
 
 ## Key architecture choices
 
@@ -60,4 +61,37 @@ Tenant #1 is Lingmersion, but tenant behavior must stay data/config-driven.
 
    ```bash
    npm run dev
+   ```
+
+## Trial-safe local telephony checks
+
+With `TWILIO_TRIAL_MODE=true`, inbound call handling stays on trial-compatible
+TwiML (`<Say>` + `<Gather>`) and avoids blocked trial features.
+
+1. Start app:
+
+   ```bash
+   npm run dev
+   ```
+
+2. Simulate inbound webhook:
+
+   ```bash
+   curl -s -X POST "http://localhost:3000/api/twilio/voice" \
+     -H "Content-Type: application/x-www-form-urlencoded" \
+     --data "To=%2B33100000000&From=%2B33612345678&CallSid=CA_LOCAL_INBOUND"
+   ```
+
+3. Simulate service classification callback:
+
+   ```bash
+   curl -s -X POST "http://localhost:3000/api/twilio/voice/trial-router" \
+     -H "Content-Type: application/x-www-form-urlencoded" \
+     --data "To=%2B33100000000&CallSid=CA_LOCAL_CLASSIFY&Digits=2&SpeechResult=sales"
+   ```
+
+4. Validate bridge mapping smoke test:
+
+   ```bash
+   npm run test:bridge-events
    ```

@@ -4,7 +4,12 @@ type LifecycleEvent =
   | "tenant_resolved"
   | "tenant_not_found"
   | "tenant_resolution_failed"
-  | "twiml_response_generated";
+  | "twiml_response_generated"
+  | "service_selected"
+  | "realtime_bridge_connected"
+  | "realtime_bridge_failed"
+  | "transfer_attempted"
+  | "transfer_completed";
 
 type LifecyclePayload = Record<string, unknown>;
 
