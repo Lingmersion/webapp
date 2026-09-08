@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Choisir votre formule - Lingmersion</title>
+  <link rel="icon" type="image/svg+xml" href="https://lingmersion.com/app/assets/logo-orange.svg">
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --orange: #ff6b35;
+      --orange-dark: #e55a2b;
+      --orange-soft: #fff5f2;
+      --text: #333;
+      --muted: #666;
+      --border: #e9ecef;
+      --surface: #f8f9fa;
+      --success: #198754;
+      --warning: #856404;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #ff6b35 0%, #ff8c5a 50%, #ff6b35 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: var(--text);
+    }
+    button, input { font: inherit; }
+    .form-container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      max-width: 860px;
+      width: 100%;
+      padding: 40px;
+      animation: fadeIn .5s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .header { text-align: center; margin-bottom: 30px; }
+    .logo-container { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:20px; }
+    .logo-img {
+      width:48px; height:48px; border-radius:12px; background:white; display:flex; align-items:center;
+      justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,.2); padding:8px;
+    }
+    .logo-img img { width:100%; height:100%; object-fit:contain; }
+    .logo-text { font-size:1.8rem; font-weight:700; }
+    .header h1 { font-size:2.35rem; margin-bottom:10px; }
+    .header p { color:var(--muted); font-size:1.05rem; }
+    .journey {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:25px 0 38px;
+    }
+    .journey-item { text-align:center; color:#999; font-size:.78rem; font-weight:600; position:relative; }
+    .journey-item::before {
+      content:''; display:block; height:6px; border-radius:10px; background:#e9ecef; margin-bottom:8px;
+    }
+    .journey-item.active { color:var(--orange); }
+    .journey-item.active::before { background:var(--orange); }
+    .selection-section { display:none; }
+    .selection-section.active { display:block; }
+    .section-title {
+      font-size:1.3rem; font-weight:600; margin-bottom:20px; display:flex; align-items:center; gap:10px;
+    }
+    .section-title::before { content:''; width:4px; height:24px; background:var(--orange); border-radius:2px; }
+    .section-intro { color:var(--muted); margin:-8px 0 20px; line-height:1.55; }
+    .option-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:15px; margin-bottom:20px; }
+    .option-card {
+      background:var(--surface); border:2px solid var(--border); border-radius:12px; padding:20px;
+      text-align:center; cursor:pointer; transition:all .3s ease; position:relative; min-height:150px;
+      display:flex; flex-direction:column; justify-content:center;
+    }
+    .option-card:hover:not(.disabled) { transform:translateY(-5px); box-shadow:0 10px 25px rgba(0,0,0,.1); border-color:var(--orange); }
+    .option-card.selected { background:var(--orange-soft); border-color:var(--orange); box-shadow:0 0 0 3px rgba(255,107,53,.2); }
+    .option-card.selected::after {
+      content:'✓'; position:absolute; top:10px; right:10px; background:var(--orange); color:white;
+      width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-size:14px; font-weight:bold;
+    }
+    .option-card.disabled { opacity:.55; cursor:not-allowed; }
+    .badge {
+      position:absolute; top:10px; left:10px; background:#333; color:white; border-radius:999px;
+      padding:5px 9px; font-size:.68rem; font-weight:700;
+    }
+    .badge.orange { background:var(--orange); }
+    .option-card .icon { font-size:2.25rem; margin-bottom:10px; }
+    .option-card .label { font-size:1.08rem; font-weight:700; margin-bottom:5px; }
+    .option-card .description { font-size:.9rem; color:var(--muted); line-height:1.45; }
+    .price { font-size:1.75rem; font-weight:800; color:var(--orange); margin:6px 0; }
+    .price small { font-size:.82rem; font-weight:600; color:var(--muted); }
+    .saving { color:var(--success); font-size:.82rem; font-weight:700; margin-top:6px; }
+    .field-group { margin-bottom:18px; }
+    .field-group label { display:block; font-weight:600; margin-bottom:8px; }
+    .field-group input, .field-group select {
+      width:100%; border:2px solid var(--border); border-radius:10px; padding:14px 16px; outline:none;
+      transition:.2s; background:white;
+    }
+    .field-group input:focus, .field-group select:focus { border-color:var(--orange); box-shadow:0 0 0 3px rgba(255,107,53,.14); }
+    @media (min-width:720px) {
+      #step-4 .option-grid { grid-template-columns:repeat(2, 1fr); }
+    }
+    @media (min-width:900px) {
+      #step-4 .option-grid { grid-template-columns:repeat(4, 1fr); }
+    }
+    .helper { font-size:.85rem; color:var(--muted); margin-top:7px; line-height:1.45; }
+    .inline-field { display:flex; gap:10px; }
+    .inline-field input { flex:1; }
+    .small-btn {
+      border:2px solid var(--orange); color:var(--orange); background:white; border-radius:10px; padding:0 18px;
+      font-weight:700; cursor:pointer;
+    }
+    .small-btn:hover { background:var(--orange-soft); }
+    .message { display:none; margin-top:10px; border-radius:8px; padding:12px 14px; font-size:.9rem; }
+    .message.show { display:block; }
+    .message.success { background:#eaf7ef; color:#146c43; }
+    .message.warning { background:#fff3cd; color:var(--warning); }
+    .info-box {
+      background:var(--orange-soft); border-left:4px solid var(--orange); border-radius:8px; padding:15px;
+      margin-top:20px; font-size:.95rem; color:var(--orange-dark); line-height:1.5;
+    }
+    .summary-card { background:var(--surface); border:2px solid var(--border); border-radius:14px; overflow:hidden; }
+    .summary-row { display:flex; justify-content:space-between; gap:20px; padding:14px 18px; border-bottom:1px solid var(--border); }
+    .summary-row:last-child { border-bottom:0; }
+    .summary-row span:first-child { color:var(--muted); }
+    .summary-row strong { text-align:right; }
+    .summary-row.total { background:var(--orange-soft); font-size:1.12rem; }
+    .consent { display:flex; gap:10px; align-items:flex-start; margin:18px 0; line-height:1.45; }
+    .consent input { margin-top:4px; accent-color:var(--orange); }
+    .step-navigation { display:flex; justify-content:space-between; margin-top:30px; gap:15px; }
+    .nav-btn {
+      background:white; border:2px solid var(--orange); border-radius:10px; padding:12px 30px;
+      font-size:1rem; font-weight:600; color:var(--orange); cursor:pointer; transition:all .3s ease;
+    }
+    .nav-btn:hover { background:var(--orange-soft); transform:translateY(-2px); }
+    .nav-btn.next-btn, .nav-btn.submit-btn { margin-left:auto; background:var(--orange); color:white; }
+    .nav-btn.next-btn:hover, .nav-btn.submit-btn:hover { background:var(--orange-dark); }
+    .nav-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+    .success-screen { display:none; text-align:center; }
+    .success-screen.active { display:block; }
+    .success-icon { font-size:4rem; margin-bottom:10px; }
+    .success-screen h2 { font-size:2rem; margin-bottom:12px; }
+    .success-screen > p { color:var(--muted); max-width:620px; margin:0 auto 22px; line-height:1.6; }
+    .next-steps { text-align:left; max-width:620px; margin:25px auto; }
+    .next-step { display:flex; gap:14px; padding:15px 0; border-bottom:1px solid var(--border); }
+    .step-dot { width:30px; height:30px; border-radius:50%; background:var(--orange-soft); color:var(--orange); display:flex; align-items:center; justify-content:center; font-weight:800; flex:0 0 auto; }
+    .step-dot.done { background:var(--success); color:#fff; }
+    .download-btn {
+      display:inline-block; background:var(--orange); color:white; border:0; border-radius:12px; padding:16px 30px;
+      font-weight:700; cursor:pointer; box-shadow:0 4px 15px rgba(255,107,53,.3); margin-top:10px;
+    }
+    .download-btn:hover { background:var(--orange-dark); transform:translateY(-2px); }
+    .secondary-download { margin-left:12px; background:white; color:var(--orange); border:2px solid var(--orange); box-shadow:none; }
+    .secondary-download:hover { background:#fff5f2; color:var(--orange-dark); }
+    @media (max-width:768px) {
+      .form-container { padding:30px 20px; }
+      .header h1 { font-size:1.9rem; }
+      .option-grid { grid-template-columns:1fr; }
+      .journey-item { font-size:.65rem; }
+      .summary-row { flex-direction:column; gap:4px; }
+      .summary-row strong { text-align:left; }
+      .inline-field { flex-direction:column; }
+      .small-btn { padding:12px 18px; }
+      .step-navigation { flex-wrap:wrap; }
+      .nav-btn { flex:1; padding:12px 16px; }
+      .download-btn { display:block; width:100%; margin:10px 0 0; }
+      .secondary-download { margin-left:0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="form-container">
+    <header class="header">
+      <div class="logo-container">
+        <div class="logo-img"><img src="https://lingmersion.com/app/assets/logo-orange.svg" alt="Logo Lingmersion"></div>
+        <span class="logo-text">Lingmersion</span>
+      </div>
+      <h1>🎓 Choisissez votre formule</h1>
+      <p>Quelques étapes simples avant votre test de niveau et votre inscription.</p>
+    </header>
+
+    <div class="journey" aria-label="Parcours d'inscription">
+      <div class="journey-item active">Choisir la formule</div>
+      <div class="journey-item">Test de niveau</div>
+      <div class="journey-item">Inscription</div>
+      <div class="journey-item">Réserver</div>
+    </div>
+
+    <form id="packageForm" novalidate>
+      <section class="selection-section active" id="step-1">
+        <div class="section-title">1. Vous êtes</div>
+        <p class="section-intro">Cela nous aide à adapter votre parcours et votre suivi administratif.</p>
+        <div class="option-grid">
+          <div class="option-card" data-group="clientType" data-value="individual" onclick="selectOption(this)">
+            <div class="icon">👤</div>
+            <div class="label">Particulier</div>
+            <div class="description">Vous vous inscrivez pour vous-même.</div>
+          </div>
+          <div class="option-card" data-group="clientType" data-value="company" onclick="selectOption(this)">
+            <div class="icon">🏢</div>
+            <div class="label">Entreprise</div>
+            <div class="description">Vous représentez une organisation ou financez une formation.</div>
+          </div>
+        </div>
+        <div class="field-group" id="companyNameGroup" hidden>
+          <label for="companyName">Nom de l’entreprise *</label>
+          <input id="companyName" name="companyName" autocomplete="organization">
+          <div class="helper">Raison sociale ou nom de l’organisme.</div>
+        </div>
+        <div class="step-navigation"><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-2">
+        <div class="section-title">2. Vos coordonnées</div>
+        <p class="section-intro">Ces informations nous permettent de vous envoyer la suite de votre inscription.</p>
+        <div class="field-group"><label for="firstName">Prénom *</label><input id="firstName" name="firstName" required autocomplete="given-name"></div>
+        <div class="field-group"><label for="lastName">Nom *</label><input id="lastName" name="lastName" required autocomplete="family-name"></div>
+        <div class="field-group"><label for="email">Adresse e-mail *</label><input type="email" id="email" name="email" required autocomplete="email"></div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-3">
+        <div class="section-title">3. Cours individuel ou en groupe</div>
+        <div class="option-grid">
+          <div class="option-card" data-group="format" data-value="individual" onclick="selectOption(this)">
+            <div class="icon">👤</div><div class="label">Individuel</div><div class="description">Un accompagnement entièrement personnalisé.</div>
+          </div>
+          <div class="option-card disabled" aria-disabled="true">
+            <span class="badge">BIENTÔT</span><div class="icon">👥</div><div class="label">Groupe</div><div class="description">Les cours collectifs ne sont pas encore disponibles.</div>
+          </div>
+        </div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-4">
+        <div class="section-title">4. Votre objectif principal</div>
+        <div class="option-grid">
+          <div class="option-card" data-group="objective" data-value="general" onclick="selectOption(this)"><div class="icon">🇬🇧</div><div class="label">Anglais général</div><div class="description">Conversation, vocabulaire, compréhension et confiance à l’oral.</div></div>
+          <div class="option-card" data-group="objective" data-value="professional" onclick="selectOption(this)"><div class="icon">💼</div><div class="label">Anglais professionnel</div><div class="description">Réunions, présentations, e-mails et situations de travail.</div></div>
+          <div class="option-card" data-group="objective" data-value="travel" onclick="selectOption(this)"><div class="icon">✈️</div><div class="label">Anglais pour voyager</div><div class="description">Aéroport, hôtel, restaurant, déplacements et situations pratiques.</div></div>
+          <div class="option-card" data-group="objective" data-value="exam" onclick="selectOption(this)"><div class="icon">🏅</div><div class="label">Passer un examen</div><div class="description">TOEIC, IELTS, Cambridge… viser un score ou une certification.</div></div>
+        </div>
+        <div id="examDetailsGroup" hidden>
+          <div class="field-group">
+            <label for="examType">Quel examen préparez-vous ?</label>
+            <select id="examType" name="examType">
+              <option value="">Sélectionnez</option>
+              <option value="toeic">TOEIC</option>
+              <option value="ielts">IELTS</option>
+              <option value="toefl">TOEFL</option>
+              <option value="cambridge">Cambridge</option>
+              <option value="bright">Bright</option>
+              <option value="lilate">LILATE</option>
+              <option value="other">Autre</option>
+            </select>
+            <input id="examTypeOther" name="examTypeOther" placeholder="Précisez l’examen" style="margin-top:10px; display:none;" type="text">
+          </div>
+          <div class="field-group">
+            <label for="targetScore">Score ou niveau visé</label>
+            <input id="targetScore" name="targetScore" placeholder="Ex. TOEIC 850, IELTS 7.0, B2">
+            <div class="helper">Indiquez le score ou le niveau que vous souhaitez atteindre. Vous pouvez laisser vide si vous ne le savez pas encore.</div>
+          </div>
+        </div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-5">
+        <div class="section-title">5. Choisissez votre formule</div>
+        <div class="option-grid">
+          <div class="option-card" data-group="package" data-value="single" onclick="selectOption(this)"><div class="icon">🎯</div><div class="label">Cours individuel</div><div class="price">28 €</div><div class="description">1 heure · Valable 30 jours</div></div>
+          <div class="option-card" data-group="package" data-value="starter" onclick="selectOption(this)"><div class="icon">🌱</div><div class="label">Pack Starter</div><div class="price">130 € <small>· 26 €/h</small></div><div class="description">5 heures · Valable 2 mois</div><div class="saving">Vous économisez 10 €</div></div>
+          <div class="option-card" data-group="package" data-value="progress" onclick="selectOption(this)"><span class="badge orange">CONSEILLÉ</span><div class="icon">🚀</div><div class="label">Pack Progression</div><div class="price">240 € <small>· 24 €/h</small></div><div class="description">10 heures · Valable 4 mois</div><div class="saving">Vous économisez 40 €</div></div>
+          <div class="option-card" data-group="package" data-value="immersion" onclick="selectOption(this)"><span class="badge">MEILLEUR TARIF</span><div class="icon">🌍</div><div class="label">Pack Immersion</div><div class="price">440 € <small>· 22 €/h</small></div><div class="description">20 heures · Valable 8 mois</div><div class="saving">Vous économisez 120 €</div></div>
+        </div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-6">
+        <div class="section-title">6. Codes</div>
+        <div class="field-group">
+          <label for="referralCode">Code de parrainage</label>
+          <input id="referralCode" name="referralCode" placeholder="Ex. ELISA-A7K4">
+          <div class="helper">Vous n’avez pas de code ? Laissez simplement ce champ vide.</div>
+          <div class="message" id="promoCodeMessage"></div>
+        </div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-7">
+        <div class="section-title">7. Quand souhaitez-vous payer ?</div>
+        <div class="option-grid" id="paymentTimingGrid">
+          <div class="option-card" data-group="paymentTiming" data-value="once" onclick="selectOption(this)"><div class="icon">🧾</div><div class="label">En une fois</div><div class="description">Réglez la totalité de votre formule au démarrage.</div></div>
+          <div class="option-card" data-group="paymentTiming" data-value="after_class" onclick="selectOption(this)"><div class="icon">⏳</div><div class="label">Après chaque cours</div><div class="description">Paiement à l’issue de chaque séance, sous réserve d’acceptation.</div></div>
+          <div class="option-card" data-group="paymentTiming" data-value="two_parts" onclick="selectOption(this)"><div class="icon">📅</div><div class="label">En deux fois</div><div class="description">Disponible pour les packs de 10h et 20h.</div></div>
+        </div>
+        <div class="info-box">Le choix « après chaque cours » constitue une demande. Lingmersion vous confirmera son acceptation dans l’e-mail suivant.</div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-8">
+        <div class="section-title">8. Mode de paiement</div>
+        <div class="option-grid">
+          <div class="option-card" data-group="paymentMethod" data-value="transfer" onclick="selectOption(this)"><div class="icon">🏦</div><div class="label">Virement bancaire</div><div class="description">Disponible actuellement.</div></div>
+          <div class="option-card disabled"><span class="badge">BIENTÔT</span><div class="icon">💳</div><div class="label">Carte bancaire</div><div class="description">Paiement en ligne prochainement disponible.</div></div>
+          <div class="option-card disabled"><span class="badge">HORS LIGNE</span><div class="icon">💵</div><div class="label">Espèces</div><div class="description">Non disponible pour une inscription en ligne.</div></div>
+        </div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="button" class="nav-btn next-btn" onclick="nextStep()">Suivant →</button></div>
+      </section>
+
+      <section class="selection-section" id="step-9">
+        <div class="section-title">9. Vérifiez votre demande</div>
+        <div class="summary-card" id="summaryCard"></div>
+        <label class="consent"><input type="checkbox" id="termsAccepted"><span>Je confirme l’exactitude de ma demande et reconnais avoir pris connaissance du résumé des conditions générales inclus dans le PDF.</span></label>
+        <div class="info-box">Après l’envoi, vous recevrez automatiquement le lien vers le test de niveau et le formulaire d’inscription. Le lien de réservation sera envoyé uniquement après leur validation.</div>
+        <div class="step-navigation"><button type="button" class="nav-btn" onclick="previousStep()">← Précédent</button><button type="submit" class="nav-btn submit-btn">Envoyer ma demande →</button></div>
+      </section>
+    </form>
+
+    <section class="success-screen" id="successScreen">
+      <div class="success-icon">🎉</div>
+      <h2>Votre demande a bien été préparée</h2>
+      <p id="successMessage">Votre sélection est enregistrée. Commencez maintenant par le test de niveau, puis complétez le formulaire d’inscription. La réservation de cours intervient uniquement après ces deux étapes.</p>
+      <div class="next-steps" id="nextStepsList">
+        <div class="next-step" data-step="package"><div class="step-dot" id="stepDotPackage">✓</div><div><strong>Formule choisie</strong><br><span class="helper">Votre demande et vos préférences sont enregistrées.</span></div></div>
+        <div class="next-step" data-step="test"><div class="step-dot" id="stepDotTest">2</div><div><strong>Test de niveau</strong><br><span class="helper">Passez le test en ligne pour évaluer votre niveau actuel.</span></div></div>
+        <div class="next-step" data-step="inscription"><div class="step-dot" id="stepDotInscription">3</div><div><strong>Formulaire d’inscription</strong><br><span class="helper">Complétez ensuite vos informations administratives et vos objectifs.</span></div></div>
+        <div class="next-step" data-step="booking"><div class="step-dot" id="stepDotBooking">4</div><div><strong>Réservation</strong><br><span class="helper">Le lien de réservation vous sera ensuite envoyé.</span></div></div>
+      </div>
+      <a class="download-btn" id="placementTestLink" href="https://lingmersion.com/placement-test/?v=20260401a" target="_blank" rel="noopener">Passer le test de niveau →</a>
+      <a class="download-btn" id="inscriptionFormLink" href="#">Compléter le formulaire d'inscription →</a>
+      <button class="download-btn secondary-download" type="button" onclick="downloadPDF()">Télécharger mon récapitulatif PDF</button>
+    </section>
+  </main>
+
+<script src="../shared/journey-progress.js"></script>
+<script>
+  const CONFIG = {
+    submitEndpoint: 'https://lingmersion.com/forms/reinsegnement/api/submit-package-selection.php',
+    promoCodeEndpoint: 'https://lingmersion.com/forms/reinsegnement/api/validate-promo-code.php',
+    inscriptionFormUrl: 'https://lingmersion.com/forms/new-student-questionnaire/formulaire-inscription-lingmersion.html',
+    logoPng: 'https://lingmersion.com/app/assets/logo-orange.png',
+    placementTestUrl: 'https://lingmersion.com/placement-test/?v=20260401a',
+    notificationEmail: 'contact@lingmersion.com',
+    // Pour tester localement uniquement. Laissez vide en production : le code doit être validé côté serveur.
+    demoTeacherCode: ''
+  };
+
+  const packages = {
+    single: { name:'Cours individuel', hours:1, publicPrice:28, teacherPrice:26, validity:'30 jours' },
+    starter: { name:'Pack Starter', hours:5, publicPrice:130, teacherPrice:120, validity:'2 mois' },
+    progress: { name:'Pack Progression', hours:10, publicPrice:240, teacherPrice:220, validity:'4 mois' },
+    immersion: { name:'Pack Immersion', hours:20, publicPrice:440, teacherPrice:400, validity:'8 mois' }
+  };
+  const labels = {
+    clientType:{ individual:'Particulier', company:'Entreprise' },
+    format:{ individual:'Cours individuel' },
+    objective:{ general:'Anglais général', professional:'Anglais professionnel', travel:'Anglais pour voyager', exam:'Passer un examen' },
+    examType:{ toeic:'TOEIC', ielts:'IELTS', toefl:'TOEFL', cambridge:'Cambridge', bright:'Bright', lilate:'LILATE', other:'Autre' },
+    paymentTiming:{ once:'En une fois', after_class:'Après chaque cours', two_parts:'En deux fois' },
+    paymentMethod:{ transfer:'Virement bancaire' }
+  };
+
+  let currentStep = 1;
+  const totalSteps = 9;
+  const state = { clientType:null, format:null, objective:null, package:null, paymentTiming:null, paymentMethod:null, preferentialValidated:false, promoCodeType:null, promoCodeLabel:null, submissionReference:null };
+
+  function selectOption(card) {
+    if (card.classList.contains('disabled')) return;
+    const group = card.dataset.group;
+    document.querySelectorAll(`[data-group="${group}"]`).forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    state[group] = card.dataset.value;
+    if (group === 'clientType') updateClientTypeFields();
+    if (group === 'objective') updateObjectiveFields();
+    if (group === 'package') updatePaymentAvailability();
+  }
+
+  function updateClientTypeFields() {
+    const companyGroup = document.getElementById('companyNameGroup');
+    const companyInput = document.getElementById('companyName');
+    const isCompany = state.clientType === 'company';
+    companyGroup.hidden = !isCompany;
+    companyInput.required = isCompany;
+    if (!isCompany) companyInput.value = '';
+  }
+
+  function updateObjectiveFields() {
+    const examGroup = document.getElementById('examDetailsGroup');
+    const isExam = state.objective === 'exam';
+    examGroup.hidden = !isExam;
+    if (!isExam) {
+      document.getElementById('examType').value = '';
+      document.getElementById('examTypeOther').value = '';
+      document.getElementById('examTypeOther').style.display = 'none';
+      document.getElementById('targetScore').value = '';
+    }
+  }
+
+  function getExamTypeLabel() {
+    const examType = document.getElementById('examType').value;
+    if (!examType) return '';
+    if (examType === 'other') {
+      return document.getElementById('examTypeOther').value.trim() || labels.examType.other;
+    }
+    return labels.examType[examType] || examType;
+  }
+
+  function getObjectiveSummary() {
+    if (state.objective !== 'exam') return labels.objective[state.objective];
+    const examLabel = getExamTypeLabel();
+    const score = document.getElementById('targetScore').value.trim();
+    const details = [examLabel, score].filter(Boolean).join(' · ');
+    return details ? `${labels.objective.exam} · ${details}` : labels.objective.exam;
+  }
+
+  function validateCurrentStep() {
+    if (currentStep === 1) {
+      if (!state.clientType) { alert('Veuillez indiquer si vous êtes un particulier ou une entreprise.'); return false; }
+      if (state.clientType === 'company') {
+        const companyInput = document.getElementById('companyName');
+        if (!companyInput.value.trim()) { companyInput.reportValidity(); return false; }
+      }
+    }
+    if (currentStep === 2) {
+      const fields = ['firstName','lastName','email'];
+      for (const id of fields) {
+        const input = document.getElementById(id);
+        if (!input.checkValidity()) { input.reportValidity(); return false; }
+      }
+    }
+    const requiredState = {3:'format',4:'objective',5:'package',7:'paymentTiming',8:'paymentMethod'};
+    const key = requiredState[currentStep];
+    if (key && !state[key]) { alert('Veuillez sélectionner une option pour continuer.'); return false; }
+    if (currentStep === 4 && state.objective === 'exam') {
+      const examType = document.getElementById('examType');
+      if (!examType.value) { examType.focus(); alert('Veuillez indiquer l’examen que vous préparez (TOEIC, IELTS…).'); return false; }
+      if (examType.value === 'other') {
+        const other = document.getElementById('examTypeOther');
+        if (!other.value.trim()) { other.focus(); alert('Veuillez préciser l’examen visé.'); return false; }
+      }
+    }
+    if (currentStep === 9 && !document.getElementById('termsAccepted').checked) { alert('Veuillez confirmer les conditions avant l’envoi.'); return false; }
+    return true;
+  }
+  function showStep(step) {
+    document.querySelectorAll('.selection-section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`step-${step}`).classList.add('active');
+    currentStep = step;
+    if (step === 9) {
+      ensurePromoCodeValidated().then(renderSummary);
+    }
+    document.querySelector('.form-container').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  function nextStep() { if (validateCurrentStep() && currentStep < totalSteps) showStep(currentStep + 1); }
+  function previousStep() { if (currentStep > 1) showStep(currentStep - 1); }
+
+  function updatePaymentAvailability() {
+    const twoParts = document.querySelector('[data-group="paymentTiming"][data-value="two_parts"]');
+    const eligible = ['progress','immersion'].includes(state.package);
+    twoParts.classList.toggle('disabled', !eligible);
+    if (!eligible && state.paymentTiming === 'two_parts') { twoParts.classList.remove('selected'); state.paymentTiming = null; }
+  }
+
+  async function ensurePromoCodeValidated() {
+    const code = document.getElementById('referralCode').value.trim();
+    const message = document.getElementById('promoCodeMessage');
+    message.className = 'message';
+    message.textContent = '';
+
+    if (!code) {
+      state.preferentialValidated = false;
+      state.promoCodeType = null;
+      state.promoCodeLabel = null;
+      return;
+    }
+
+    if (CONFIG.demoTeacherCode && code.toUpperCase() === CONFIG.demoTeacherCode.toUpperCase()) {
+      state.preferentialValidated = true;
+      state.promoCodeType = 'teacher';
+      state.promoCodeLabel = 'Code professeur — tarif préférentiel';
+      message.className = 'message show success';
+      message.textContent = 'Tarif préférentiel appliqué.';
+      return;
+    }
+
+    try {
+      const response = await fetch(CONFIG.promoCodeEndpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code}) });
+      if (!response.ok) throw new Error('Validation indisponible');
+      const data = await response.json();
+      state.preferentialValidated = Boolean(data.preferential);
+      state.promoCodeType = data.codeType || 'referral';
+      state.promoCodeLabel = data.label || 'Code de parrainage';
+      if (data.valid) {
+        message.className = `message show ${data.preferential ? 'success' : ''}`;
+        message.textContent = data.message || (data.preferential ? 'Tarif préférentiel appliqué.' : 'Code enregistré.');
+      }
+    } catch {
+      state.preferentialValidated = false;
+      state.promoCodeType = 'referral';
+      state.promoCodeLabel = 'Code de parrainage';
+    }
+  }
+
+  function hasPreferentialRate() {
+    return state.preferentialValidated;
+  }
+  function getPrice() {
+    if (!state.package) return 0;
+    return hasPreferentialRate() ? packages[state.package].teacherPrice : packages[state.package].publicPrice;
+  }
+  function getPaymentDetail() {
+    const price = getPrice();
+    if (state.paymentTiming === 'two_parts') return `2 × ${(price/2).toFixed(2).replace('.00','')} €`;
+    if (state.paymentTiming === 'after_class') return `${(price/packages[state.package].hours).toFixed(2).replace('.00','')} € par heure suivie`;
+    if (state.paymentTiming === 'once') return `${price} € (paiement en une fois)`;
+    return `${price} €`;
+  }
+  function renderSummary() {
+    const p = packages[state.package];
+    const codeValue = document.getElementById('referralCode').value.trim();
+    const codeLabel = codeValue
+      ? (state.promoCodeLabel || 'Code de parrainage') + (state.preferentialValidated ? ' · tarif préférentiel' : '')
+      : 'Aucun';
+    const rateLabel = hasPreferentialRate() ? 'Tarif préférentiel' : 'Tarif public';
+    const companyName = document.getElementById('companyName').value.trim();
+    const clientSummary = state.clientType === 'company' && companyName
+      ? `${labels.clientType[state.clientType]} · ${escapeHtml(companyName)}`
+      : labels.clientType[state.clientType];
+    document.getElementById('summaryCard').innerHTML = `
+      <div class="summary-row"><span>Profil</span><strong>${clientSummary}</strong></div>
+      <div class="summary-row"><span>Contact</span><strong>${escapeHtml(document.getElementById('firstName').value)} ${escapeHtml(document.getElementById('lastName').value)}</strong></div>
+      <div class="summary-row"><span>Objectif</span><strong>${escapeHtml(getObjectiveSummary())}</strong></div>
+      <div class="summary-row"><span>Pack</span><strong>${p.name}</strong></div>
+      <div class="summary-row"><span>Heures</span><strong>${p.hours} h</strong></div>
+      <div class="summary-row"><span>Validité</span><strong>${p.validity}</strong></div>
+      <div class="summary-row"><span>Paiement</span><strong>${labels.paymentTiming[state.paymentTiming]} · ${labels.paymentMethod[state.paymentMethod]}</strong></div>
+      <div class="summary-row"><span>Tarif</span><strong>${rateLabel}</strong></div>
+      <div class="summary-row"><span>Code</span><strong>${escapeHtml(codeLabel)}</strong></div>
+      <div class="summary-row total"><span>Montant estimé</span><strong>${getPaymentDetail()}</strong></div>`;
+  }
+  function escapeHtml(value) { const d=document.createElement('div'); d.textContent=value; return d.innerHTML; }
+
+  function getActiveJourneyRef() {
+    return state.submissionReference || (window.LingmersionJourney && LingmersionJourney.readRefFromUrl()) || '';
+  }
+
+  function persistJourney(extra) {
+    const ref = getActiveJourneyRef();
+    if (!ref || !window.LingmersionJourney) return null;
+    const payload = collectPayload();
+    return LingmersionJourney.savePackageSelection(ref, Object.assign({
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      email: payload.email,
+      inscriptionUrl: document.getElementById('inscriptionFormLink')?.href || buildInscriptionUrl(),
+      placementTestUrl: CONFIG.placementTestUrl
+    }, extra || {}));
+  }
+
+  function applyJourneyTicks(journey) {
+    if (!journey) return;
+    const steps = [
+      { id: 'stepDotPackage', done: !!journey.packageDone, pending: '✓' },
+      { id: 'stepDotTest', done: !!journey.testDone, pending: '2' },
+      { id: 'stepDotInscription', done: !!journey.inscriptionDone, pending: '3' },
+      { id: 'stepDotBooking', done: !!(journey.testDone && journey.inscriptionDone), pending: '4' }
+    ];
+    steps.forEach(function (step) {
+      const el = document.getElementById(step.id);
+      if (!el) return;
+      if (step.done) {
+        el.textContent = '✓';
+        el.classList.add('done');
+      } else {
+        el.textContent = step.pending;
+        el.classList.remove('done');
+      }
+    });
+  }
+
+  function updateJourneyActionLinks(journey) {
+    if (!journey) return;
+    const testLink = document.getElementById('placementTestLink');
+    const inscriptionLink = document.getElementById('inscriptionFormLink');
+    if (testLink && window.LingmersionJourney) {
+      testLink.href = LingmersionJourney.appendJourneyParams(journey.placementTestUrl || CONFIG.placementTestUrl, journey);
+    }
+    if (inscriptionLink && journey.inscriptionUrl) {
+      inscriptionLink.href = journey.inscriptionUrl;
+    }
+  }
+
+  function showSuccessHub(journey, message) {
+    if (message) document.getElementById('successMessage').textContent = message;
+    document.getElementById('packageForm').style.display = 'none';
+    document.getElementById('successScreen').classList.add('active');
+    applyJourneyTicks(journey);
+    updateJourneyActionLinks(journey);
+    document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resumeJourneyFromUrl() {
+    if (!window.LingmersionJourney) return false;
+    const ref = LingmersionJourney.readRefFromUrl();
+    if (!ref) return false;
+    const journey = LingmersionJourney.get(ref);
+    if (!journey || !journey.packageDone) return false;
+    state.submissionReference = ref;
+    if (journey.firstName) document.getElementById('firstName').value = journey.firstName;
+    if (journey.lastName) document.getElementById('lastName').value = journey.lastName;
+    if (journey.email) document.getElementById('email').value = journey.email;
+    const done = [];
+    if (journey.testDone) done.push('test de niveau');
+    if (journey.inscriptionDone) done.push('formulaire d\'inscription');
+    let msg = 'Reprise de votre parcours Lingmersion (réf. ' + ref + ').';
+    if (done.length) msg += ' Étapes complétées : ' + done.join(', ') + '.';
+    else msg += ' Poursuivez les étapes ci-dessous.';
+    showSuccessHub(journey, msg);
+    return true;
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    resumeJourneyFromUrl();
+    const examType = document.getElementById('examType');
+    const examTypeOther = document.getElementById('examTypeOther');
+    if (examType && examTypeOther) {
+      examType.addEventListener('change', function () {
+        const isOther = examType.value === 'other';
+        examTypeOther.style.display = isOther ? 'block' : 'none';
+        if (!isOther) examTypeOther.value = '';
+      });
+    }
+  });
+
+  document.getElementById('packageForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!validateCurrentStep()) return;
+    await ensurePromoCodeValidated();
+    const payload = collectPayload();
+    try {
+      const response = await fetch(CONFIG.submitEndpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || ('Erreur serveur (' + response.status + ')'));
+      }
+      state.submissionReference = data.reference || createReference();
+      if (data.preferentialApplied === true) state.preferentialValidated = true;
+      if (data.promoCodeType) state.promoCodeType = data.promoCodeType;
+      const inscriptionLink = document.getElementById('inscriptionFormLink');
+      if (inscriptionLink) {
+        inscriptionLink.href = data.inscriptionUrl || buildInscriptionUrl();
+      }
+      document.getElementById('successMessage').textContent = 'Votre sélection est enregistrée et un récapitulatif a été envoyé à contact@lingmersion.com. Commencez par le test de niveau, puis complétez le formulaire d\'inscription.';
+    } catch (err) {
+      state.submissionReference = createReference();
+      const inscriptionLink = document.getElementById('inscriptionFormLink');
+      if (inscriptionLink) inscriptionLink.href = buildInscriptionUrl();
+      document.getElementById('successMessage').textContent = 'L\'envoi automatique a échoué : ' + (err.message || 'erreur inconnue') + '. Vous pouvez continuer manuellement ou contacter contact@lingmersion.com.';
+      console.error('Package selection submit error:', err);
+    }
+    const journey = persistJourney();
+    if (journey && history.replaceState) {
+      history.replaceState(null, '', LingmersionJourney.hubUrl(journey.ref));
+    }
+    showSuccessHub(journey, document.getElementById('successMessage').textContent);
+  });
+
+  function createReference() { return `LNG-${new Date().getFullYear()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`; }
+  function buildInscriptionUrl() {
+    const payload = collectPayload();
+    const p = packages[state.package] || { hours: '' };
+    const url = new URL(CONFIG.inscriptionFormUrl);
+    url.searchParams.set('firstName', payload.firstName);
+    url.searchParams.set('lastName', payload.lastName);
+    url.searchParams.set('email', payload.email);
+    url.searchParams.set('source', 'package_selection');
+    if (state.submissionReference) url.searchParams.set('selection_ref', state.submissionReference);
+    if (p.hours) url.searchParams.set('pack_hours', String(p.hours));
+    if (state.package) url.searchParams.set('pack', state.package);
+    if (payload.estimatedPrice) url.searchParams.set('total_price', String(payload.estimatedPrice));
+    if (payload.referralCode) url.searchParams.set('referral_code', payload.referralCode);
+    return url.toString();
+  }
+  function collectPayload() {
+    const p = packages[state.package] || { name:'', hours:0 };
+    return {
+      clientType:state.clientType,
+      companyName:document.getElementById('companyName').value.trim(),
+      firstName:document.getElementById('firstName').value.trim(), lastName:document.getElementById('lastName').value.trim(), email:document.getElementById('email').value.trim(),
+      format:state.format, objective:state.objective, objectiveLabel:getObjectiveSummary(),
+      examType:state.objective === 'exam' ? document.getElementById('examType').value : '',
+      examTypeOther:state.objective === 'exam' ? document.getElementById('examTypeOther').value.trim() : '',
+      examTypeLabel:state.objective === 'exam' ? getExamTypeLabel() : '',
+      targetScore:state.objective === 'exam' ? document.getElementById('targetScore').value.trim() : '',
+      package:state.package, packageName:p.name, packHours:p.hours,
+      paymentTiming:state.paymentTiming, paymentMethod:state.paymentMethod,
+      referralCode:document.getElementById('referralCode').value.trim(),
+      estimatedPrice:getPrice(), paymentDetail:getPaymentDetail(),
+      notificationEmail:CONFIG.notificationEmail, placementTestUrl:CONFIG.placementTestUrl,
+      emailSubject:`Nouvelle demande de formule — ${document.getElementById('firstName').value.trim()} ${document.getElementById('lastName').value.trim()}`,
+      createdAt:new Date().toISOString()
+    };
+  }
+
+  async function downloadPDF() {
+    if (!window.jspdf) { alert('La bibliothèque PDF n’a pas pu être chargée. Vérifiez votre connexion Internet.'); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit:'mm', format:'a4'});
+    const orange = [248,93,65], dark = [51,51,51], grey = [102,102,102], light = [255,245,242];
+    const payload = collectPayload(), p = packages[state.package];
+    let y = 18;
+    try {
+      const logo = await loadImageAsDataURL(CONFIG.logoPng);
+      doc.addImage(logo, 'PNG', 18, 12, 34, 12);
+    } catch {
+      doc.setTextColor(...orange); doc.setFontSize(18); doc.setFont('helvetica','bold'); doc.text('Lingmersion',18,21);
+    }
+    doc.setTextColor(...dark); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text(`Référence : ${state.submissionReference || createReference()}`,192,18,{align:'right'}); doc.text(new Date().toLocaleDateString('fr-FR'),192,23,{align:'right'});
+    y = 38;
+    doc.setFillColor(...orange); doc.roundedRect(18,y,174,26,4,4,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(21); doc.setFont('helvetica','bold'); doc.text('Récapitulatif de votre demande',105,y+11,{align:'center'});
+    doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.text('Choix de formule Lingmersion',105,y+18,{align:'center'});
+    y += 38;
+    doc.setTextColor(...dark); doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.text('Votre sélection',18,y); y += 7;
+    const rows = [
+      ['Profil', state.clientType === 'company' && payload.companyName ? `${labels.clientType[state.clientType]} — ${payload.companyName}` : labels.clientType[state.clientType]],
+      ['Contact', `${payload.firstName} ${payload.lastName}`], ['E-mail', payload.email], ['Format', labels.format[state.format]], ['Objectif', getObjectiveSummary()],
+      ['Formule', `${p.name} — ${p.hours} heure${p.hours>1?'s':''}`], ['Validité', p.validity], ['Paiement', `${labels.paymentTiming[state.paymentTiming]} — ${labels.paymentMethod[state.paymentMethod]}`],
+      ['Code', payload.referralCode ? `${payload.referralCode}${state.preferentialValidated ? ' — tarif préférentiel' : ''}` : 'Aucun']
+    ];
+    rows.forEach((row,i)=>{ const fill=i%2===0?[248,249,250]:[255,255,255]; doc.setFillColor(...fill); doc.roundedRect(18,y,174,11,1.5,1.5,'F'); doc.setFontSize(9.5); doc.setTextColor(...grey); doc.text(row[0],23,y+7); doc.setTextColor(...dark); doc.setFont('helvetica','bold'); doc.text(String(row[1]),187,y+7,{align:'right',maxWidth:105}); doc.setFont('helvetica','normal'); y+=12; });
+    y += 4; doc.setFillColor(...light); doc.roundedRect(18,y,174,18,3,3,'F'); doc.setTextColor(...orange); doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.text('Montant estimé',24,y+11); doc.setFontSize(14); doc.text(getPaymentDetail(),186,y+11,{align:'right'}); y += 28;
+    doc.setTextColor(...dark); doc.setFontSize(14); doc.text('Prochaines étapes',18,y); y += 8;
+    ['Vous passez le test de niveau en ligne.','Vous complétez ensuite le formulaire d’inscription.','Lingmersion vérifie votre dossier et votre mode de paiement.','Vous recevez ensuite le lien pour réserver votre premier cours.'].forEach((t,i)=>{ doc.setFillColor(...orange); doc.circle(23,y+2,3.5,'F'); doc.setTextColor(255,255,255); doc.setFontSize(8); doc.text(String(i+1),23,y+3.2,{align:'center'}); doc.setTextColor(...dark); doc.setFontSize(9.5); doc.text(t,31,y+3.2); y+=10; });
+
+    doc.addPage(); y=18;
+    doc.setTextColor(...orange); doc.setFontSize(18); doc.setFont('helvetica','bold'); doc.text('Conditions générales — résumé',18,y); y+=9;
+    doc.setTextColor(...grey); doc.setFontSize(8.5); doc.setFont('helvetica','normal'); doc.text('Ce résumé accompagne votre demande. Les conditions complètes applicables peuvent être communiquées avant la confirmation définitive.',18,y,{maxWidth:174}); y+=14;
+    const terms = [
+      ['Objet et confirmation','La sélection envoyée constitue une demande d’inscription. La prestation est définitivement confirmée après validation du dossier par Lingmersion et, lorsque cela est requis, réception du paiement ou du premier règlement.'],
+      ['Tarifs et paiement','Les tarifs indiqués sont ceux affichés au moment de la demande. Le paiement par virement bancaire est actuellement disponible. Les paiements par carte et en espèces en ligne ne sont pas actifs. Le paiement après chaque cours reste soumis à acceptation préalable.'],
+      ['Codes et réductions','Les codes professeur sont personnels, non transférables et soumis à vérification. Le tarif professeur correspond à 26 € pour 1 heure, 120 € pour 5 heures, 220 € pour 10 heures et 400 € pour 20 heures. Un code de parrainage ne produit ses effets qu’après validation des conditions du programme.'],
+      ['Validité des packs','Chaque pack doit être utilisé pendant sa période de validité : 30 jours pour 1 heure, 2 mois pour 5 heures, 4 mois pour 10 heures et 8 mois pour 20 heures. Les heures non utilisées à l’expiration ne sont pas automatiquement reportées.'],
+      ['Réservation des cours','La réservation devient accessible après réalisation du test de niveau et du formulaire d’inscription, puis validation du dossier. Les créneaux restent soumis aux disponibilités communiquées par Lingmersion.'],
+      ['Annulation et report','Sauf règle différente communiquée avant confirmation, toute annulation ou demande de report doit intervenir au moins 24 heures avant le cours. À défaut, la séance peut être décomptée.'],
+      ['Retard et absence','Le retard de l’élève ne prolonge pas automatiquement la durée de la séance. En cas d’absence non signalée dans le délai prévu, la séance peut être considérée comme effectuée.'],
+      ['Rétractation et remboursement','Les droits de rétractation et conditions de remboursement applicables dépendent du statut du client, du mode de souscription et du commencement éventuel de la prestation. Les conditions complètes sont communiquées avant confirmation définitive.'],
+      ['Données personnelles','Les informations transmises sont utilisées pour traiter la demande, organiser la formation, assurer le suivi administratif et communiquer avec l’élève. Elles ne doivent pas être utilisées à des fins incompatibles avec ces objectifs.'],
+      ['Responsabilité et force majeure','Lingmersion ne peut être tenue responsable d’un empêchement résultant d’un cas de force majeure, d’une panne extérieure ou d’un événement indépendant de sa volonté. Une solution de report raisonnable sera recherchée lorsque cela est possible.']
+    ];
+    terms.forEach(([title,text])=>{
+      const lines=doc.splitTextToSize(text,164); const needed=9+lines.length*4.5;
+      if(y+needed>278){doc.addPage();y=18;}
+      doc.setFillColor(...light); doc.roundedRect(18,y,174,needed,3,3,'F'); doc.setTextColor(...orange); doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.text(title,23,y+7);
+      doc.setTextColor(...dark); doc.setFontSize(8.5); doc.setFont('helvetica','normal'); doc.text(lines,23,y+13); y+=needed+5;
+    });
+    if(y>250){doc.addPage();y=18;}
+    doc.setDrawColor(...orange); doc.line(18,y,192,y); y+=8;
+    doc.setTextColor(...dark); doc.setFontSize(9); doc.text('Contact : contact@lingmersion.com · Lyon, 69001',18,y); y+=6;
+    doc.setTextColor(...grey); doc.setFontSize(8); doc.text('Document généré à partir de votre demande de formule. Il ne constitue pas à lui seul une confirmation définitive d’inscription.',18,y,{maxWidth:174});
+    doc.save(`Lingmersion-${state.submissionReference || 'demande'}.pdf`);
+  }
+  function loadImageAsDataURL(url) {
+    return new Promise((resolve,reject)=>{ const img=new Image(); img.crossOrigin='anonymous'; img.onload=()=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);resolve(c.toDataURL('image/png'));};img.onerror=reject;img.src=url; });
+  }
+</script>
+</body>
+</html>
